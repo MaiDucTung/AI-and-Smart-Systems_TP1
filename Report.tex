@@ -1,0 +1,277 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[a4paper,margin=1.45cm,top=1.5cm,bottom=1.55cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{./}}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tocloft}
+\usepackage{hyperref}
+\usepackage[all]{hypcap}
+
+\setlength{\columnsep}{0.6cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.2pt}
+\renewcommand{\arraystretch}{1.08}
+
+\newcommand{\UniversityLogoFig}{\detokenize{figures/Digital_logo_Université_d'Évry.png}}
+\newcommand{\UniversityLogoImg}{\detokenize{images/Digital_logo_Université_d'Évry.png}}
+
+\hypersetup{
+	colorlinks=true,
+	linkcolor=blue,
+	urlcolor=blue,
+	citecolor=blue,
+	pdfauthor={MAI DUC TUNG, HO XUAN THANH},
+	pdftitle={TP6 - Medical Regression: Diabetes Disease Progression}
+}
+
+\renewcommand{\contentsname}{Contents}
+\renewcommand{\cftsecfont}{\bfseries\color{blue}}
+\renewcommand{\cftsecpagefont}{\bfseries\color{black}}
+\renewcommand{\cftsubsecfont}{\color{blue}}
+\renewcommand{\cftsubsecpagefont}{\color{black}}
+\setlength{\cftsecindent}{0em}
+\setlength{\cftsubsecindent}{2em}
+\setlength{\cftbeforesecskip}{10pt}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsubsecleader}{\cftdotfill{\cftdotsep}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\newgeometry{margin=2.5cm}
+\onecolumn
+\begin{titlepage}
+	\thispagestyle{empty}
+	
+	\begin{center}
+		{\Large Université Paris-Saclay}\\[3pt]
+		{\large Université d'Évry}
+		
+		\vspace{0.45cm}
+		
+		\IfFileExists{\UniversityLogoFig}
+		{\includegraphics[width=7.2cm,height=2.5cm,keepaspectratio]{\UniversityLogoFig}}
+		{\IfFileExists{\UniversityLogoImg}
+			{\includegraphics[width=7.2cm,height=2.5cm,keepaspectratio]{\UniversityLogoImg}}
+			{\fbox{\parbox[c][1.6cm][c]{6.5cm}{\centering\small Insert the university logo here}}}
+		}
+		
+		\vspace{2.6cm}
+		
+		{\LARGE Artificial Intelligence and Smart Systems}\\[0.25cm]
+		{\large Report for TP6 --- Medical Regression: Diabetes Disease Progression}
+		
+		\vspace{1.65cm}
+		
+		{\Large MAI DUC TUNG}\ {\normalsize 20261288@etud.univ-evry.fr}\\[0.25cm]
+		{\Large HO XUAN THANH}\ {\normalsize 20263786@etud.univ-evry.fr}\\[0.25cm]
+		
+		{\normalsize M2 Smart Autonomous and Aerospace Systems (SAAS)}
+	\end{center}
+	
+	\vspace{1.8cm}
+	
+	\noindent
+	\begin{minipage}[t]{0.68\textwidth}
+		\renewcommand{\arraystretch}{1.8}
+		\begin{tabular}{@{}>{\bfseries}p{2.5cm}p{6.0cm}@{}}
+			Supervisor: & Vincent Vigneron\\
+			Department: & UFR de Sciences et Technologies
+		\end{tabular}
+	\end{minipage}%
+	\begin{minipage}[t]{0.27\textwidth}
+		\vspace{0.1cm}
+		\centering
+		\rule{2.0cm}{0.4pt}\\[-1pt]
+		{\footnotesize Supervisor's signature}
+	\end{minipage}
+	
+	\vfill
+	
+	\begin{center}
+		Évry, December 16, 2026
+	\end{center}
+	
+	\vspace{0.7cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\thispagestyle{plain}
+\setcounter{page}{1}
+\tableofcontents
+\newpage
+
+\restoregeometry
+\twocolumn
+
+\section{Problem Formulation and Dataset Audit (Q1--Q2)}
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Mathematical task (Q1)}%
+\textbf{Mathematical task.} Given $n = 442$ diabetic patients with baseline clinical predictors $x_i \in \mathbb{R}^{10}$ and continuous 1-year disease-progression outcomes $y_i \in \mathbb{R}$ (Table~\ref{tab:desc}), we estimate $f_\theta: \mathbb{R}^{10} \to \mathbb{R}$ evaluated by Mean Absolute Error, Root Mean Squared Error, and Coefficient of Determination:
+\begin{align*}
+\text{MAE}&=\frac{1}{m}\sum_{i=1}^m |y_i-\hat{y}_i|,\quad
+\text{RMSE}=\sqrt{\frac{1}{m}\sum_{i=1}^m (y_i-\hat{y}_i)^2},\\
+R^2&=1-\frac{\sum_{i=1}^m(y_i-\hat{y}_i)^2}{\sum_{i=1}^m(y_i-\bar{y})^2}.
+\end{align*}
+Because $y \in [25, 346]$ takes 214 ordered continuous values whose numeric differences reflect clinical severity magnitude, this is a regression task. Discretizing $y$ into arbitrary classes would discard metric distance and waste statistical power at $n=442$.
+
+\begin{table}[h!]
+\centering
+\scriptsize
+\caption{Descriptive statistics of the 10 clinical predictors and target ($n=442$, clinical units; in \texttt{scaled=True}, all predictors have mean $\approx 0$ and SD $=1/\sqrt{441}\approx 0.04762$).}
+\label{tab:desc}
+\vspace{2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\hline
+\textbf{Var.} & \textbf{Mean} & \textbf{SD} & \textbf{Min} & \textbf{Q1} & \textbf{Med.} & \textbf{Q3 / Max} \\
+\hline
+\texttt{age} (yr) & 48.52 & 13.11 & 19.0 & 38.3 & 50.0 & 59.0 / 79.0 \\
+\texttt{sex} (1/2) & 1.47 & 0.50 & 1.0 & 1.0 & 1.0 & 2.0 / 2.0 \\
+\texttt{bmi} ($\text{kg/m}^2$) & 26.38 & 4.42 & 18.0 & 23.2 & 25.7 & 29.3 / 42.2 \\
+\texttt{bp} (mmHg) & 94.65 & 13.83 & 62.0 & 84.0 & 93.0 & 105.0 / 133.0 \\
+\texttt{s1} (tc) & 189.14 & 34.61 & 97.0 & 164.3 & 186.0 & 209.8 / 301.0 \\
+\texttt{s2} (ldl) & 115.44 & 30.41 & 41.6 & 96.1 & 113.0 & 134.5 / 242.4 \\
+\texttt{s3} (hdl) & 49.79 & 12.93 & 22.0 & 40.3 & 48.0 & 57.8 / 99.0 \\
+\texttt{s4} (tch) & 4.07 & 1.29 & 2.0 & 3.0 & 4.0 & 5.0 / 9.09 \\
+\texttt{s5} (ltg) & 4.64 & 0.52 & 3.26 & 4.28 & 4.62 & 5.00 / 6.11 \\
+\texttt{s6} (glu) & 91.26 & 11.50 & 58.0 & 83.3 & 91.0 & 98.0 / 124.0 \\
+\hline
+\textbf{\texttt{target}} ($y$) & \textbf{152.13} & \textbf{77.09} & \textbf{25.0} & \textbf{87.0} & \textbf{140.5} & \textbf{211.5 / 346.0} \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Scaling inspection (Q2)}%
+\textbf{Scaling inspection (Q2).} Before training the models, we examined the scaling applied to the original Diabetes dataset. However, in scikit-learn's default \texttt{scaled=True} representation, the standard deviation of each predictor is about $0.04762$ instead of $1$, because the features are scaled to have a unit $L_2$ norm across all $442$ observations. Using that table raw embeds full-dataset moment leakage and shrinks input variance by $441\times$, distorting MLP weight initializations and shifting $\lambda$ scales. We load unscaled clinical measurements and fit \texttt{StandardScaler} ($\text{mean}=0,\text{SD}=1$) inside each training fold via \texttt{Pipeline}, which is required for isotropic penalties (Ridge, Lasso, Elastic Net) and gradient/weight-decay conditioning (MLP), helpful for comparable $\beta_j$ units in OLS, and mathematically invariant for tree splits and the Constant Mean baseline.
+
+\section{Validation Design and Baselines (Q3--Q4)}
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Leakage-free protocol (Q3)}%
+\textbf{Leakage-free protocol (Q3).} Each row represents an independent patient. We divide the cohort ($60/20/20$) into Train ($n_{\text{train}} = 264$, $\text{mean} = 151.8$, $\text{sd} = 77.3$), Validation ($n_{\text{val}} = 89$, $\text{mean} = 152.4$, $\text{sd} = 76.3$), and an untouched Test set ($n_{\text{test}} = 89$, $\text{mean} = 152.9$, $\text{sd} = 78.1$) using $5$-quantile target binning via \texttt{pd.qcut()} and stratified splitting with $\text{seed} = 42$ for reproducibility. To tune hyperparameters and select models without leaking test information, we run $5$-fold cross-validation on \texttt{X\_train} (roughly $211$ training and $53$ validation samples per fold), while \texttt{X\_val} monitors iterative MLP early stopping and independent hold-out verification. Figure~\ref{fig:eda} confirms balanced split histograms and reveals severe lipid multicollinearity: \texttt{s1} (total cholesterol) vs.\ \texttt{s2} (LDL) reaches $r=0.90$, and \texttt{s3} (HDL) vs.\ \texttt{s4} (tc/hdl) reaches $r=-0.74$, whereas \texttt{bmi} ($r=0.59$) and \texttt{s5} ($r=0.57$) correlate most strongly with $y$.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig01_eda_distributions_correlations.png}
+\caption{Stratified target distributions and predictor correlations.}
+\label{fig:eda}
+\end{figure}
+
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Baselines (Q4)}%
+\textbf{Baselines (Q4).} We set two baselines before adding regularization. The first predictor, Constant Mean, always predicts the training mean ($\hat{y} = 151.75$) and provides a zero-skill floor (Test $\text{RMSE} = 77.65$, $R^2 = 0.000$) to test if clinical features do better than a naive guess. Second, we use Ordinary Least Squares (OLS) fit on standardized training predictors as our unpenalized linear benchmark. It yields a Test $\text{RMSE}$ of $52.06$ ($R^2 = 0.550$), a reduction of $33\%$ to $52\%$, which confirms a distinct linear signal. However, strong collinearity distorts its unregularized weights: strongly correlated total cholesterol and LDL (\texttt{s1} and \texttt{s2}, $r = 0.90$) receive opposing signs ($\beta_{s1} = -26.45$, $\beta_{s2} = +14.64$), while protective HDL (\texttt{s3}) gets a counterintuitive $+1.20$ weight, directly motivating shrinkage methods next.
+
+\section{Regularization, Trees, and Small MLP (Q5--Q8)}
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Ridge, Lasso, and Elastic Net (Q5--Q6)}%
+\textbf{Ridge, Lasso, and Elastic Net (Q5--Q6).} Ridge regression adds an \(L_2\) penalty to the squared-error loss $\lambda\|\beta\|_2^2$. We evaluated the range of value $\lambda \in [10^{-3}, 10^4]$ with 5-fold CV in order to choose the optimized $\lambda^*=19.95$ ($\text{CV RMSE}=56.75$, hold-out $\text{Val RMSE}=53.58$). The CV RMSE begins to increase sharply when $\lambda > 10^2$ (Figure~\ref{fig:ridge}).
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.96\columnwidth]{figures/fig02_ridge_validation_curve.png}
+\caption{Ridge regression bias--variance validation curve across $\lambda$ (Q5).}
+\label{fig:ridge}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig03_lasso_elasticnet_paths.png}
+\caption{Coefficient paths across $\lambda$ for (a) Lasso and (b) Elastic Net (Q6).}
+\label{fig:paths}
+\end{figure}
+
+Lasso, with an $L_1$ penalty ($\|\beta\|_1$) ($\lambda^*=0.709$, $\text{CV RMSE}=56.72$; Figure~\ref{fig:paths}a) sets the coefficients \texttt{age}, \texttt{s2}, and \texttt{s4} equal to zero. \textbf{Elastic Net}, combining the $L_1$ and $L_2$ penalties ($\lambda[\alpha_{L_1}\|\beta\|_1 + \frac{1-\alpha_{L_1}}{2}\|\beta\|_2^2]$), achieved the \textbf{lowest mean 5-fold CV RMSE ($56.70\pm 3.53$)} at $\alpha_{L_1}=0.95, \lambda^*=0.658$: It sets \texttt{age} and \texttt{s4} to zero while retaining the correlated lipid predictors \texttt{s1}, \texttt{s2}, and \texttt{s3}, with standardized coefficients $-4.08$, $-2.13$, and $-7.91$, respectively (Figure~\ref{fig:paths}b).
+
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Tree ensembles (Q7)}%
+\textbf{Tree ensembles (Q7).} 5-fold CV selects shallow, strongly regularized trees (Figure~\ref{fig:trees}): \textbf{Random Forest} (\texttt{max\_depth=5}, \texttt{min\_samples\_leaf=8}, \texttt{max\_features=0.5}; $\text{CV RMSE}=56.96$) and \textbf{Gradient Boosting} (\texttt{max\_depth=1}, \texttt{lr=0.05}, \texttt{n\_estimators=250}, \texttt{min\_samples\_leaf=15}; $\text{CV RMSE}=56.88$). Remarkably, Gradient Boosting selects \emph{decision stumps} (\texttt{max\_depth=1}, zero feature interactions), demonstrating that at $n_{\text{train}}=264$, high-order nonlinear interactions overfit while step-function approximations trail smooth linear hyperplanes on test data ($\text{Test RMSE}=54.68$--$55.07$).
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig04_tree_complexity_tuning.png}
+\caption{5-fold CV hyperparameter surfaces for RF and GBR (Q7).}
+\label{fig:trees}
+\end{figure}
+
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Small vs.\ Overparameterized MLP (Q8)}%
+\textbf{Small vs.\ overparameterized MLP (Q8).} A 1-hidden-layer ReLU network \texttt{(16,)} contains $P = 10\times 16 + 16 + 16\times 1 + 1 = \mathbf{193}$ parameters ($0.73\times n_{\text{train}}$). With Adam optimizer and training parameters (\texttt{lr=0.01, batch=32}) and weight decay coefficient $L_2$ (\texttt{alpha=1.0}), the RMSE validation converges to $54.74$ at epoch 94 (Figure~\ref{fig:mlp}a). Meanwhile, a complicated \texttt{(64, 32)} MLP model, with calculated $P=\mathbf{2{,}817}$ parameters ($10.67\times n_{\text{train}}$), overfits the training data instead of learning patterns to predict exactly unseen data (Figure~\ref{fig:mlp}b).
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig05_mlp_learning_curves.png}
+\caption{Epoch-wise training and validation RMSE for a deliberately small MLP vs.\ an overparameterized MLP (Q8).}
+\label{fig:mlp}
+\end{figure}
+
+\begin{table*}[t!]
+\centering
+\scriptsize
+\caption{Quantitative comparison across 5-fold CV ($n=264$), hold-out Validation ($n=89$), and untouched Test ($n=89$) with 95\% bootstrap CIs ($B=2{,}000$). Bold marks the model selected strictly by 5-fold CV RMSE prior to test evaluation.}
+\label{tab:metrics}
+\vspace{2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\hline
+\textbf{Model (CV-Tuned Configuration)} & \textbf{5-Fold CV RMSE} & \textbf{Val MAE} & \textbf{Val RMSE} & \textbf{Val $R^2$} & \textbf{Test MAE [95\% CI]} & \textbf{Test RMSE [95\% CI]} & \textbf{Test $R^2$ [95\% CI]} \\
+\hline
+Constant Mean ($\hat{y}=151.75$) & $77.61 \pm 4.56$ & 64.96 & 75.88 & 0.000 & 66.62 [58.58, 74.73] & 77.65 [69.14, 86.38] & 0.000 [$-$0.058, 0.000] \\
+OLS (Unpenalized Linear) & $56.96 \pm 3.32$ & 44.35 & 53.89 & 0.496 & 41.79 [35.50, 48.48] & 52.06 [44.83, 58.69] & 0.550 [0.379, 0.672] \\
+Ridge ($\lambda^*=19.95$) & $56.75 \pm 3.72$ & 43.80 & 53.58 & 0.501 & 42.24 [36.09, 48.86] & 52.24 [45.16, 58.64] & 0.547 [0.388, 0.661] \\
+Lasso ($\lambda^*=0.709$, 7 active) & $56.72 \pm 3.37$ & 44.12 & 53.83 & 0.497 & 42.25 [36.03, 48.85] & 52.33 [45.23, 58.91] & 0.546 [0.382, 0.663] \\
+\textbf{Elastic Net ($\lambda^*=0.658, \alpha_{L_1}=0.95$)} & $\mathbf{56.70 \pm 3.53}$ & \textbf{44.00} & \textbf{53.67} & \textbf{0.500} & \textbf{42.31 [36.15, 49.00]} & \textbf{52.33 [45.26, 58.91]} & \textbf{0.546 [0.385, 0.660]} \\
+Random Forest ($d=5$, leaf $=8$) & $56.96 \pm 3.65$ & 43.93 & 53.83 & 0.497 & 44.09 [37.30, 51.63] & 55.07 [47.03, 63.39] & 0.497 [0.342, 0.620] \\
+Gradient Boosting ($d=1$, lr $=0.05$) & $56.88 \pm 5.94$ & 43.89 & 55.28 & 0.469 & 42.79 [35.64, 50.47] & 54.68 [46.13, 63.03] & 0.504 [0.325, 0.636] \\
+Small MLP \texttt{(16,)} ($P=193$, ep.\ 94) & $59.88 \pm 5.39$ & 44.00 & 54.70 & 0.480 & 41.94 [35.38, 48.50] & 51.86 [44.50, 58.63] & 0.554 [0.400, 0.671] \\
+\hline
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure*}[t!]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/fig06_model_comparison_bootstrap.png}
+\caption{Untouched test-set RMSE, MAE, and $R^2$ with 95\% bootstrap confidence intervals ($B=2{,}000$, Q9).}
+\label{fig:boot}
+\end{figure*}
+
+\section{Test Comparison, Diagnostics, and Importance (Q9--Q12)}
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Untouched test evaluation \& bootstrap uncertainty (Q9)}%
+\textbf{Untouched test evaluation \& bootstrap uncertainty (Q9).} Following our leak-free selection protocol, Elastic Net is chosen as the final model prior to unlocking the test set ($n = 89$) because it achieved the lowest 5-fold cross-validation RMSE ($56.70 \pm 3.53$). Table~\ref{tab:metrics} and Figure~\ref{fig:boot} summarize validation and untouched test performance, with uncertainty quantified via $95\%$ percentile bootstrap confidence intervals ($B = 2{,}000$ test resamples). All linear models and the early-stopped Small MLP cluster tightly around Test RMSE $= 51.86\text{--}52.33$ ($R^2 = 0.546\text{--}0.554$), whereas tree ensembles trail slightly (Test RMSE $= 54.68$ for Gradient Boosting and $55.07$ for Random Forest). Because the $95\%$ bootstrap interval spans roughly $13.7$ RMSE units, the sub-unit gap between Small MLP ($51.86$) and Elastic Net ($52.33$) is statistically indistinguishable; combined with Elastic Net's stronger CV score and transparent sparse weights, this confirms Elastic Net as our retained model.
+
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Calibration, residuals, and influence (Q10--Q11)}%
+\textbf{Calibration, residuals, and influence (Q10--Q11).} In Figure~\ref{fig:scatter}, The predicted values increase with the true values in both the test and validation sets ($r=0.739$ test, $0.713$ val). The calibration slopes ($0.56$ and $0.57$) are below the ideal value of 1. Model trend to predict higher values than actual values. Test residuals (Figure~\ref{fig:resid}a--b) are unbiased ($\bar{e}=+0.58$), as well as approximately Gaussian. There are only 4/89 ($4.5\%$) outliers, exceeding $\pm 2\text{ SD}$, labeled in the figure (notably IDs 289, 380 and 190). In training data (Figure~\ref{fig:resid}c), that leverage and Cook's distance flag ID 169 ($h_{ii}=0.215, D_i=0.054$) as a potentially influential observation mean its patterns are relatively different from most of the rest IDs, while ID 32 has extreme BMI and disease-progression (\texttt{bmi=38.0}, $y=341$), which is the sign of checking for data validity. Although the diagnostics flagged potentially influential observations, we do not have enough evidence of data errors. Hence, \textbf{all observations are retained}.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.93\columnwidth]{figures/fig07_predicted_vs_true.png}
+\caption{Predicted vs.\ true progression on Test and Validation (Q10).}
+\label{fig:scatter}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.93\columnwidth]{figures/fig08_residual_and_influence_analysis.png}
+\caption{Test residual structure and training Cook's $D$ influence (Q11).}
+\label{fig:resid}
+\end{figure}
+
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Linear coefficients vs.\ permutation importance (Q12)}%
+\textbf{Linear coefficients vs.\ permutation importance (Q12).} In Figure~\ref{fig:imp}, we see strong agreement on the main clinical predictors: \texttt{bmi} (Elastic Net $\hat{\beta} = +25.13$; GBR $\Delta\text{RMSE} = +12.04$), \texttt{s5} ($\hat{\beta} = +24.10$; GBR $+12.46$), \texttt{bp} ($\hat{\beta} = +12.51$; GBR $+3.07$), and \texttt{s6} all stand out, while \texttt{s3} shows a negative linear coefficient ($\hat{\beta} = -7.91$) with modest positive tree importance, and \texttt{age} and \texttt{s4} contribute very little across both approaches. Trees assign near-zero permutation importance to \texttt{s1} and \texttt{s2}, confirming that OLS's huge opposing weights ($\hat{\beta}_{\text{s1}}=-26.45, \hat{\beta}_{\text{s2}}=+14.64$) were collinearity artifacts cured by Elastic Net/Ridge. Linear models assign larger adjusted weight to \texttt{sex} ($\hat{\beta}=-9.21$) because conditioning continuously on HDL ($r_{\text{sex,s3}}=-0.38$) exposes a sex-adjusted baseline shift that shallow greedy splits rarely prioritize.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.93\columnwidth]{figures/fig09_feature_importance_comparison.png}
+\caption{Standardized linear $\hat{\beta}_j$ vs.\ tree permutation importance (Q12).}
+\label{fig:imp}
+\end{figure}
+
+\section{Model Card and Reproducibility (Q13)}
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Model Card -- Retained Model: Elastic Net}%
+\textbf{Model Card -- Retained Model: Elastic Net} ($\lambda^*=0.658, \alpha_{L_1}=0.95$; dense companion: Ridge $\lambda^*=19.95$).
+\emph{Intended use:} Educational risk-factor analysis and 1-year baseline progression trend estimation; \emph{not} for clinical diagnosis or dosing.
+\emph{Data and validation:} $n=442$ patients, 60/20/20 split (training, validation, testing sets) combine 5-fold Cross-Validation on \texttt{X\_train} ($n=264$).
+\emph{Performance \& uncertainty:} Test MAE $42.31$ $[36.15, 49.00]$, RMSE $52.33$ $[45.26, 58.91]$, $R^2=0.546$ $[0.385, 0.660]$.
+\emph{Limitations:} Small sample size ($n=442$), wide individual prediction error ($\pm 52.3$ RMSE), regression-to-the-mean at extremes, and absence unmeasured external factors.
+\emph{Why retained:} Lower RMSE test than to RF/GBR, test performance comparable to Small MLP within bootstrap CIs, a simpler model with \textbf{8 active coefficients instead of 193 neural weights}, guarantees convex deterministic fitting, eliminates redundant \texttt{age}/\texttt{s4}, and interpretable coefficient for correlated lipid variables than OLS.
+
+\leavevmode\phantomsection\addcontentsline{toc}{subsection}{Reproducibility}%
+\textbf{Reproducibility.} Running \texttt{python src/main.py} (Python 3.14, \texttt{scikit-learn 1.9.1}, \texttt{NumPy}, \texttt{pandas}, \texttt{Matplotlib}, \texttt{SciPy}; centralized \texttt{TP6Config(seed=42)} in \texttt{src/config.py}) deterministically regenerates all 15 CSV/JSON artifacts in \texttt{data/} and all 9 figures (300 DPI) in \texttt{figures/}.
+\end{document}
